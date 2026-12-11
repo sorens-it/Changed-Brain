@@ -208,12 +208,12 @@ input[type=range]{accent-color:var(--acc);width:160px;height:44px}
 </style>
 <section class="wrap" id="feel">
  <h2>Feel it: reading a simple note</h2>
- <p class="lead">Turn on one effect at a time, then a few together. This is an approximation for empathy, not a test. Real symptoms come and go and change with tiredness, noise and stress.</p>
+ <p class="lead">Five common effects start switched on. Read the note, answer the questions, then turn effects off and on to compare. This is an approximation for empathy, not a test. Real symptoms come and go and change with tiredness, noise and stress.</p>
  <div class="sim">
   <div>
    <div class="opts" id="opts"></div>
    <div class="row"><label for="int">Strength</label><input type="range" id="int" min="1" max="3" step="1" value="2"><span id="intl">Medium</span></div>
-   <div class="row"><button class="btn pri" id="all">Turn on a mix</button><button class="btn" id="clr">Clear all</button><button class="btn" id="again">Read again</button></div>
+   <div class="row"><button class="btn pri" id="all">Back to the default mix</button><button class="btn" id="clr">Clear all</button><button class="btn" id="again">Read again</button></div>
   </div>
   <div>
    <div class="stage" id="stage">
@@ -519,7 +519,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ---------- Pages (tabs) ---------- */
 const VIEWS=['start','feel','survivors','mind','caregivers','help'];
 let cur='start';
-const show=v=>{cur=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.dataset.view===v));document.querySelectorAll('nav .scroll a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})};
+const show=v=>{const was=cur;cur=v;if(v==='feel'&&was!=='feel'&&typeof window.__simAll==='function')window.__simAll();document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.dataset.view===v));document.querySelectorAll('nav .scroll a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})};
 const route=()=>{const h=decodeURIComponent(location.hash.slice(1));if(h==='emergency'){show(cur);openEm();return}let v=VIEWS.includes(h)?h:null,el=null;if(!v&&h){el=document.getElementById(h);const w=el&&el.closest('.view');if(w)v=w.dataset.view;else el=null}show(v||cur);if(el)el.scrollIntoView();else window.scrollTo(0,0)};
 
 /* ---------- Emergency panel ---------- */
@@ -592,7 +592,8 @@ const O=[
  {k:'noise',l:'Busy room',d:'Every sound competes for attention'},
  {k:'fat',l:'Brain fatigue',d:'The longer you read, the harder it gets'}
 ];
-$('#opts').innerHTML=O.map(o=>`<label><input type="checkbox" id="o-${o.k}"><span>${o.l}<small>${o.d}</small></span></label>`).join('');
+const DEF=['slow','gaps','wf','noise','fat'];
+$('#opts').innerHTML=O.map(o=>`<label><input type="checkbox" id="o-${o.k}"${DEF.includes(o.k)?' checked':''}><span>${o.l}<small>${o.d}</small></span></label>`).join('');
 const on=k=>$('#o-'+k).checked;
 let I=2,shown=words.length,fat=0,slowT=null,gapT=null,fatT=null;
 const txt=$('#txt'),stage=$('#stage');
@@ -606,10 +607,10 @@ const startFat=()=>{clearInterval(fatT);fat=0;look();if(!on('fat'))return;fatT=s
 const all=()=>{render();look();noise();startSlow();startGaps();startFat()};
 $('#opts').addEventListener('change',e=>{const k=e.target.id.slice(2);if(k==='slow')startSlow();else if(k==='gaps')startGaps();else if(k==='fat')startFat();else if(k==='noise')noise();else if(k==='wf'){render();startGaps()}look()});
 $('#int').addEventListener('input',e=>{I=+e.target.value;$('#intl').textContent=['Mild','Medium','Strong'][I-1];noise();look();startGaps()});
-$('#all').addEventListener('click',()=>{O.forEach(o=>$('#o-'+o.k).checked=['blur','glare','gaps','wf','noise','fat'].includes(o.k));all()});
+$('#all').addEventListener('click',()=>{O.forEach(o=>$('#o-'+o.k).checked=DEF.includes(o.k));all()});
 $('#clr').addEventListener('click',()=>{O.forEach(o=>$('#o-'+o.k).checked=false);all()});
 $('#again').addEventListener('click',all);
-all();
+all();window.__simAll=all;
 
 /* ---------- Energy battery ---------- */
 const A=[['Shower and get dressed',5,15,1],['Make breakfast',4,10,1],['Drive across town',6,20,1],['Grocery store on a Saturday',10,35,1],['Phone call with the insurance company',6,25,1],['School pickup in a loud car line',5,20,1],['Two hours of work or study',20,45,0],['Answer five emails',5,15,0],['Help with homework',6,20,0],['Cook dinner',8,20,0],['Dinner at a busy restaurant',10,40,0],['Rest in a dark, quiet room, 20 min',-5,-15,0]];
